@@ -16,7 +16,10 @@ if [ "${1:-}" = "--check-recipe" ]; then
   [ -f "$WORKFLOW" ] || { echo "missing workflow $WORKFLOW" >&2; exit 1; }
   sh -n "$UNIT_DIR/build.sh"
   sh -n "$UNIT_DIR/verify.sh"
-  grep -q 'web-wasm32-simd128-wasm32-v\*' "$WORKFLOW"
+  if grep -Eq 'id-token:[[:space:]]*write|attestations:[[:space:]]*write|actions/attest-build-provenance|tags:' "$WORKFLOW"; then
+    echo "unsafe release tag or OIDC/attestation trigger active in shelved workflow $WORKFLOW" >&2
+    exit 1
+  fi
   echo "verify check ok: web-wasm32-simd128-wasm32"
   exit 0
 fi
@@ -28,11 +31,14 @@ ART_DIR="${1:?usage: verify.sh [--check-recipe | <artifact-dir>]}"
 (cd "$ART_DIR" && sha256sum -c SHA256SUMS)
 
 members=$(tar -tzf "$ART_DIR/totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz")
-case "$members" in
-  *../*|/*)
-    echo "unsafe path in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz" >&2
-    exit 1
-    ;;
-esac
+printf '%s\n' "$members" | while IFS= read -r entry; do
+  case "$entry" in
+    /*|*../*|..|*/..)
+      echo "unsafe path in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz: $entry" >&2
+      exit 1
+      ;;
+  esac
+done
+printf '%s\n' "$members" | grep -Eq '/wasm/[^/]+\.wasm$' || { echo "missing wasm/*.wasm in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz" >&2; exit 1; }
 printf '%s\n' "$members" | grep -q 'LICENSES/' || { echo "missing LICENSES/ in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz" >&2; exit 1; }
 echo "artifact verified: $ART_DIR/totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz"
