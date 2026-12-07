@@ -31,14 +31,20 @@ ART_DIR="${1:?usage: verify.sh [--check-recipe | <artifact-dir>]}"
 (cd "$ART_DIR" && sha256sum -c SHA256SUMS)
 
 members=$(tar -tzf "$ART_DIR/totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz")
-printf '%s\n' "$members" | while IFS= read -r entry; do
+old_ifs=$IFS
+IFS='
+'
+set -f
+for entry in $members; do
   case "$entry" in
-    /*|*../*|..|*/..)
+    /*|..|../*|*/..|*/../*)
       echo "unsafe path in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz: $entry" >&2
       exit 1
       ;;
   esac
 done
+set +f
+IFS=$old_ifs
 printf '%s\n' "$members" | grep -Eq '/wasm/[^/]+\.wasm$' || { echo "missing wasm/*.wasm in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz" >&2; exit 1; }
 printf '%s\n' "$members" | grep -q 'LICENSES/' || { echo "missing LICENSES/ in totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz" >&2; exit 1; }
 echo "artifact verified: $ART_DIR/totaldrop-web-wasm-0.3.0-beta.6-simd128.tar.gz"
