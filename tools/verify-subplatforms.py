@@ -43,8 +43,9 @@ def main() -> int:
         return 1
 
     ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "if: ${{ !cancelled() }}" in ci_yml, "ci.yml gate must use if: ${{ !cancelled() }}"
-    assert "if: always()" not in ci_yml, "ci.yml gate must not use if: always()"
+    assert "  gate:\n    name: CI\n    if: always()\n" in ci_yml, (
+        "ci.yml gate must use if: always() so cancelled runs cannot skip the required check"
+    )
 
     recipes = sorted(sub_root.glob("*/*/RECIPE.toml"))
     if len(recipes) != EXPECTED_UNITS:
