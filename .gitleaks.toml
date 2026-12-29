@@ -6,8 +6,11 @@ title = "TotalDrop Web WASM Gitleaks Configuration"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Allowlist initial root commit false-positive on stream AEAD cipher name in xchacha.rs"
-commits = [
-    "608f271174f72646d869316d1bc62e473896f43f",
-]
+[[allowlists]]
+description = "Allowlist historical root-commit false-positive generic-api-key match on XChaCha20-Poly1305 cipher name in xchacha.rs"
+condition = "AND"
+commits = ["608f271174f72646d869316d1bc62e473896f43f"]
+paths = ['^crates/totaldrop-wasm/src/xchacha\.rs$']
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['^\s*Self::Inauthentic => "XChaCha20-Poly1305 chunk failed authentication",\s*$']
