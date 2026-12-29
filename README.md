@@ -11,6 +11,14 @@ Archived prototype pure-Rust WebAssembly protocol/cryptography workspace and zer
 
 Every crate in this workspace enforces `unsafe_code = "forbid"` alongside upstream's strict Clippy lint profile (`missing_docs`, `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `arithmetic_side_effects`).
 
+## Pre-Reopen Gates (Only if Un-Shelved by a Future ADR)
+
+No implementation work proceeds while this repository remains shelved. If a future accepted ADR reopens browser receiving, all three gates below must be resolved before any build or deployment:
+
+1. **`SEC-M7` — Fail-closed approval & strict CSP:** `web-ui/receiver.js` currently defaults `onApproveOffer = async () => true` (fail-open). Change the default to fail-closed (`false`) and ship a strict `_headers` Content Security Policy before serving any web UI.
+2. **`T9` / `totaldrop-core` `ADR 0020` (`totaldrop` `ADR 0025`) — Browser `Origin` policy conflict:** `web-ui/receiver.js` and `web-ui/ORIGIN-ALLOWLIST.md` assume an `Origin === "https://totaldrop.app"` server allowlist, which conflicts with the current Rendezvous/Relay policy rejecting browser `Origin` WebSocket upgrades with HTTP `403`. Update threat model `T9` and server policy via an explicit ADR first.
+3. **`PQC-M2` — Noise polarity & `totaldrop-core` parity:** Re-verify Noise initiator polarity and sync vendored `crates/totaldrop-*` up from `0.2.0-beta.5` (`ml-kem/zeroize`, `chacha20poly1305/zeroize`, `ml-dsa`, `secure.rs`) to match current `totaldrop-core`.
+
 ---
 
 ## Architecture Overview
